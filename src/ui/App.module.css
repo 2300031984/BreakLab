@@ -362,6 +362,24 @@ h1 small,
 .paper .paths {
   margin-top: 20px;
 }
+.credits {
+  margin: 20px 0;
+}
+.credits p {
+  margin: 0 0 8px;
+}
+.credits ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.credits li {
+  overflow-wrap: anywhere;
+}
 .bar {
   margin: 16px 0;
 }

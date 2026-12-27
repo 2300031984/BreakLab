@@ -79,6 +79,24 @@ function Author({ lab }: { lab: Lab }) {
     </>
   );
 }
+function Credits({ lab }: { lab: Lab }) {
+  return (
+    <section className={s.credits} aria-label="Credits">
+      <p>
+        Lab <Author lab={lab} />
+      </p>
+      {lab.credits && lab.credits.length > 0 && (
+        <ul aria-label="Additional credits">
+          {lab.credits.map((credit) => (
+            <li key={credit.url}>
+              {credit.role}: <a href={credit.url}>{credit.name}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 function Library() {
   const entries = labs.map((lab) => ({ lab, p: load(lab) }));
   const recent = [...entries].sort((a, b) => b.p.visited - a.p.visited);
@@ -210,9 +228,12 @@ function Debrief({ lab }: { lab: Lab }) {
       <Count p={p} />
       <h1 tabIndex={-1}>{lab.title} · Debrief</h1>
       {remaining ? (
-        <a className={s.primary} href={link(lab, remaining)}>
-          Resume {title(remaining)}
-        </a>
+        <>
+          <a className={s.primary} href={link(lab, remaining)}>
+            Resume {title(remaining)}
+          </a>
+          <Credits lab={lab} />
+        </>
       ) : (
         <>
           <p>{lab.debrief}</p>
@@ -254,9 +275,7 @@ function Debrief({ lab }: { lab: Lab }) {
               <strong>{c.title}</strong> · {c.pitfall}
             </p>
           ))}
-          <p>
-            Lab <Author lab={lab} />
-          </p>
+          <Credits lab={lab} />
           <div className={s.actions}>
             {other ? (
               <a className={s.primary} href={link(other, next(load(other))!)}>
@@ -318,7 +337,7 @@ function resolve(hash: string) {
   if (hash === "#/contribute")
     return { heading: "Contribute a lab", page: <Contribute /> };
   const match = /^#\/lab\/([^/]+)\/([^/]+)$/.exec(hash);
-  const lab = labs.find((l) => l.id === match?.[1]),
+  const lab = catalog.find((l) => l.id === match?.[1]),
     role = roles.find((r) => r === match?.[2]);
   if (lab && role)
     return {

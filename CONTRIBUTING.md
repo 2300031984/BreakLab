@@ -26,9 +26,33 @@ Start with one issue you can take through review. Assignments depend on issue av
 
 Copy [vanishing-cart](labs/vanishing-cart) to a new folder under `labs/`. Use a unique lowercase ID starting with a letter and containing only letters, digits and hyphens, at most 50 characters. The catalog discovers folders automatically. Keep examples original, fictional and suitable for distribution under the [MIT license](LICENSE). Get permission before including anyone's public name and GitHub profile.
 
+### Optional additional credits
+
+`manifest.json` keeps one primary `author` and can add up to five additional people in an optional `credits` array. Leave `credits` out for single-author lessons. Each entry uses only these fields:
+
+| Field | Rule |
+| --- | --- |
+| `name` | Display name, 1–120 characters after trimming. Rendered as plain text. |
+| `url` | GitHub profile URL in the form `https://github.com/<username>`, with 1–39 letters, digits or hyphens. Other hosts, insecure URLs and extra path segments are rejected. |
+| `role` | One of `"Co-author"`, `"Reviewer"` or `"Editor"`. |
+
+For example:
+
+```json
+"credits": [
+  {
+    "name": "Riya Sen",
+    "url": "https://github.com/riya-sen",
+    "role": "Reviewer"
+  }
+]
+```
+
+The primary `author` stays separate and remains the only credit on Library cards. The Debrief shows the primary author and every additional credit, with role, name and profile link, before and after completion. Credit URLs must be unique, including against the primary `author`; repeated profiles, unknown roles, invalid URLs and more than five entries fail catalog validation. BreakLab links only to the validated profile URL and does not fetch remote profiles or store emails. Get each person's permission before publishing their name, profile URL and role, and update or remove their credit if they ask.
+
 ### How the cart fits together
 
-1. [manifest.json](labs/vanishing-cart/manifest.json) names the folder ID, revision, report, difficulty, author and debrief. Write three hints from symptom to logic and three possible causes with one correct ID. The cart targets `reload` and the visible quantity fields. Its example points to the fixture `twice`. Increment the revision when changes invalidate saved evidence.
+1. [manifest.json](labs/vanishing-cart/manifest.json) names the folder ID, revision, report, difficulty, author, optional additional credits and debrief. Write three hints from symptom to logic and three possible causes with one correct ID. The cart targets `reload` and the visible quantity fields. Its example points to the fixture `twice`. Increment the revision when changes invalidate saved evidence.
 2. [view.json](labs/vanishing-cart/view.json) supplies an initial state, actions and visible fields. Reuse a supported kind (`shop`, `receipt` or `search`) and its [registered shapes](src/content/index.ts). Search deliveries use pending IDs. Keep custom controls out of lesson data.
 3. [original.js](labs/vanishing-cart/original.js) contains a deliberate logic bug. [reference.js](labs/vanishing-cart/reference.js) repairs it. Each file defines a synchronous `function step(state, action)` and returns the complete next JSON state. Use deterministic code without imports, timers, network access or shared state. Keep each source within 16 KiB.
 4. [candidates.json](labs/vanishing-cart/candidates.json) pairs each patch ID with its verdict, reason ID and teaching point. Each of the one to six candidates needs a matching source file, such as [seed.js](labs/vanishing-cart/seed.js). This patch restores one notebook regardless of what was saved.
