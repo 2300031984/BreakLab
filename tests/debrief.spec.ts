@@ -253,11 +253,13 @@ for (const width of [320, 1280]) {
         response,
         body:
           (await response.text()) +
-          '\nObject.assign(catalog.find((l) => l.id === "vanishing-cart"), { credits: [' +
+          '\nconst __vc = catalog.find((l) => l.id === "vanishing-cart");' +
+          '\nconst __credits = [' +
           '{ name: "Riya Sen", url: "https://github.com/riya-sen", role: "Reviewer" },' +
           '{ name: "Arun Rao", url: "https://github.com/arunrao", role: "Co-author" },' +
           '{ name: "Mina Patel", url: "https://github.com/mina-patel", role: "Editor" }' +
-          "] });",
+          '];' +
+          '\nif (__vc) __vc.credits = __credits;',
       });
     });
     await page.setViewportSize({ width, height: 800 });

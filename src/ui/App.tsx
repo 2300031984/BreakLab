@@ -337,7 +337,7 @@ function resolve(hash: string) {
   if (hash === "#/contribute")
     return { heading: "Contribute a lab", page: <Contribute /> };
   const match = /^#\/lab\/([^/]+)\/([^/]+)$/.exec(hash);
-  const lab = labs.find((l) => l.id === match?.[1]),
+  const lab = catalog.find((l) => l.id === match?.[1]),
     role = roles.find((r) => r === match?.[2]);
   if (lab && role)
     return {
