@@ -30,6 +30,86 @@ for (const lab of catalog) {
     await audit(lab);
   });
 }
+const credit = {
+  name: "Riya Sen",
+  url: "https://github.com/riya-sen",
+  role: "Reviewer",
+};
+test("accepts optional additional credits and keeps single-author labs valid", () => {
+  expect(catalog.every((lab) => lab.credits === undefined)).toBe(true);
+  const credits = [
+    credit,
+    {
+      name: "Arun Rao",
+      url: "https://github.com/arunrao",
+      role: "Co-author",
+    },
+    {
+      name: "Mina Patel",
+      url: "https://github.com/mina-patel",
+      role: "Editor",
+    },
+  ];
+  expect(validateLab({ ...structuredClone(cart), credits }).credits).toEqual(
+    credits,
+  );
+});
+test.each<[string, unknown, (string | number)[]]>([
+  [
+    "an invalid profile host",
+    [{ ...credit, url: "https://example.com/riya" }],
+    ["credits", 0, "url"],
+  ],
+  [
+    "an insecure profile URL",
+    [{ ...credit, url: "http://github.com/riya-sen" }],
+    ["credits", 0, "url"],
+  ],
+  [
+    "an extra profile path",
+    [{ ...credit, url: "https://github.com/riya-sen/repo" }],
+    ["credits", 0, "url"],
+  ],
+  ["an unknown role", [{ ...credit, role: "Maintainer" }], ["credits", 0, "role"]],
+  ["an empty display name", [{ ...credit, name: "   " }], ["credits", 0, "name"]],
+  [
+    "an oversized display name",
+    [{ ...credit, name: "x".repeat(121) }],
+    ["credits", 0, "name"],
+  ],
+  [
+    "an extra credit field",
+    [{ ...credit, email: "riya@example.com" }],
+    ["credits", 0],
+  ],
+  [
+    "a duplicate profile URL",
+    [
+      credit,
+      { ...credit, name: "Another Name", url: "https://github.com/RIYA-SEN" },
+    ],
+    ["credits", 1, "url"],
+  ],
+  [
+    "a credit matching the primary author",
+    [{ ...credit, url: cart.author.url }],
+    ["credits", 0, "url"],
+  ],
+  [
+    "an excessive number of credits",
+    Array.from({ length: 6 }, (_, i) => ({
+      ...credit,
+      url: "https://github.com/person" + i,
+    })),
+    ["credits"],
+  ],
+])("rejects credits with %s", (_, credits, path) => {
+  expect(() => validateLab({ ...structuredClone(cart), credits })).toThrow(
+    expect.objectContaining({
+      issues: expect.arrayContaining([expect.objectContaining({ path })]),
+    }),
+  );
+});
 test("only defined actions and complete bounded states are valid", () => {
   expect(controls(cart, [])).toContainEqual({
     label: "Add notebook",
