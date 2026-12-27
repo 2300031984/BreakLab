@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, test, expect, vi } from "vitest";
 import { cart } from "../content";
@@ -422,7 +423,7 @@ test("reset leaves a lab with a shared ID prefix untouched", () => {
   s.unmount();
 });
 
-test("reset resolves an unresolved conflict copy", () => {
+test("reset removes a retained conflict copy", () => {
   const s = renderHook(() => useSession(cart, "developer"));
   act(() => s.result.current.update({ source: "mine" }));
   save({ ...load(cart), source: "theirs" });
@@ -432,11 +433,49 @@ test("reset resolves an unresolved conflict copy", () => {
     );
   });
   expect(s.result.current.status).toBe("conflict");
-  act(() => s.result.current.reset());
-  expect(s.result.current.status).not.toBe("conflict");
-  expect(s.result.current.staleDraft).toBeNull();
   s.unmount();
+  const retained = renderHook(() => useSession(cart, "developer"));
+  expect(retained.result.current.status).toBe("conflict");
+  expect(retained.result.current.progress.source).toBe("mine");
+  act(() => retained.result.current.reset());
+  expect(retained.result.current.status).not.toBe("conflict");
+  expect(retained.result.current.progress.source).toBe(cart.original);
+  expect(retained.result.current.staleDraft).toBeNull();
+  retained.unmount();
   const s2 = renderHook(() => useSession(cart, "developer"));
   expect(s2.result.current.status).not.toBe("conflict");
+  expect(s2.result.current.progress.source).toBe(cart.original);
   s2.unmount();
+});
+
+test("reset cancels active work so late success cannot restore cleared progress", async () => {
+  const s = renderHook(() => useSession(cart, "developer"));
+  let finish!: (value: string) => void;
+  let run!: Promise<string | undefined>;
+  let signal!: AbortSignal;
+  act(() => {
+    run = s.result.current.operate(
+      (_, jobSignal) => {
+        signal = jobSignal;
+        return new Promise<string>((resolve) => {
+          finish = resolve;
+        });
+      },
+      (source, p) => ({ source: p.source + source }),
+    );
+  });
+  act(() => s.result.current.reset());
+  expect(signal.aborted).toBe(true);
+  expect(s.result.current.busy).toBe(false);
+  await act(async () => {
+    finish("-late");
+    expect(await run).toBeUndefined();
+  });
+  expect(s.result.current.progress.source).toBe(cart.original);
+  expect(load(cart).source).toBe(cart.original);
+  const keys = Object.keys(localStorage).filter((k) =>
+    k.startsWith("breaklab:v1:" + cart.id + ":"),
+  );
+  expect(keys).toHaveLength(0);
+  s.unmount();
 });

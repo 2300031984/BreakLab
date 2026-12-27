@@ -249,6 +249,7 @@ function controller(lab: Lab, role: Role) {
     }
   }
   function reset() {
+    stop();
     const prefix = "breaklab:v1:" + lab.id + ":";
     let storageModified = true;
     try {
