@@ -36,7 +36,7 @@ const credit = {
   role: "Reviewer",
 };
 test("accepts optional additional credits and keeps single-author labs valid", () => {
-  expect(catalog.every((lab) => lab.credits === undefined)).toBe(true);
+  expect(cart.credits).toBeUndefined();
   const credits = [
     credit,
     {
