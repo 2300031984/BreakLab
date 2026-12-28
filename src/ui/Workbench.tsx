@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useLayoutEffect } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useLayoutEffect } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -77,6 +77,19 @@ export function Workbench({
   const [outcome, setOutcome] = useState<Verdict>(),
     [fixture, setFixture] = useState("");
   const [retry, setRetry] = useState<() => void>();
+  const [storageNotice, setStorageNotice] = useState<string>();
+  const announcedSessionOnly = useRef(false);
+  useEffect(() => {
+    if (status === "session-only") {
+      if (!announcedSessionOnly.current) {
+        announcedSessionOnly.current = true;
+        setStorageNotice("Session only · Storage unavailable");
+      }
+    } else if (status === "saved") {
+      announcedSessionOnly.current = false;
+      setStorageNotice(undefined);
+    }
+  }, [status]);
   const trace = p.traces[role],
     hints = p.hints[role],
     remaining = next(p);
@@ -548,7 +561,7 @@ export function Workbench({
               </div>
             </form>
 
-            <div role="status">
+            <div role="status" aria-atomic="false">
               {busy
                 ? "Running JavaScript in isolation…"
                 : outcome && (
@@ -556,6 +569,7 @@ export function Workbench({
                       {outcome.message}
                     </p>
                   )}
+              {storageNotice && <p>{storageNotice}</p>}
             </div>
             {busy && (
               <button
