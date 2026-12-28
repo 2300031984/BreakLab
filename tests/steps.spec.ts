@@ -36,7 +36,7 @@ test.describe("steps keyboard focus", () => {
   });
 
   test("move down from middle keeps focus with moved step", async ({ page }) => {
-    await setup(page, 3);
+    await setup(page, 4);
     const moveDown2 = button(page, "Move step 2 down");
     await moveDown2.focus();
     await expect(moveDown2).toBeFocused();
@@ -67,9 +67,10 @@ test.describe("steps keyboard focus", () => {
     await expect(remove1).toBeFocused();
     await expect(remove1).toHaveAccessibleName("Remove step 1");
     await page.keyboard.press("Enter");
-    const moveUp1 = button(page, "Move step 1 up");
-    await expect(moveUp1).toBeFocused();
-    await expect(moveUp1).toHaveAccessibleName("Move step 1 up");
+    const moveDown1 = button(page, "Move step 1 down");
+    await expect(moveDown1).toBeFocused();
+    await expect(moveDown1).toBeEnabled();
+    await expect(moveDown1).toHaveAccessibleName("Move step 1 down");
   });
 
   test("remove middle step moves focus to next step", async ({ page }) => {

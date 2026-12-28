@@ -100,7 +100,7 @@ export function Steps({
     const item = actions.splice(i, 1)[0];
     if (d) actions.splice(i + d, 0, item);
 
-    let focus: FocusTarget | null = null;
+    let focus: FocusTarget;
     if (d !== 0) {
       const newIndex = i + d;
       if (d === -1) {
@@ -117,13 +117,19 @@ export function Steps({
     } else {
       const targetIndex = i < actions.length ? i : i - 1;
       if (targetIndex >= 0 && targetIndex < actions.length) {
-        focus = { index: targetIndex, button: "up" };
+        const button: "up" | "down" | "remove" =
+          targetIndex === 0
+            ? targetIndex < actions.length - 1
+              ? "down"
+              : "remove"
+            : "up";
+        focus = { index: targetIndex, button };
       } else {
         focus = { index: -1, button: "picker" };
       }
     }
 
-    if (replace(actions) && focus) {
+    if (replace(actions)) {
       setPendingFocus(focus);
     }
   }
