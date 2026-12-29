@@ -50,11 +50,6 @@ export function Steps({
   const pickerRef = useRef<HTMLSelectElement | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  // Ensure ref arrays are sized to the current step count.
-  upRefs.current = upRefs.current.slice(0, test.actions.length);
-  downRefs.current = downRefs.current.slice(0, test.actions.length);
-  removeRefs.current = removeRefs.current.slice(0, test.actions.length);
-
   // After a render triggered by a move or remove, focus the intended target.
   useEffect(() => {
     if (!pendingFocus) return;

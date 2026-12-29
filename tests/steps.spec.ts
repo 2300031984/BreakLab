@@ -10,16 +10,43 @@ test.describe("steps keyboard focus", () => {
     for (let i = 0; i < count; i++) await add.click();
   }
 
-  test("move up from middle keeps focus with moved step", async ({ page }) => {
-    await setup(page, 3);
+  async function setupDistinct(page: Page, labels: string[]) {
+    await page.goto("/#/lab/vanishing-cart/tester");
+    for (const label of labels) {
+      await page.getByLabel("Next step").selectOption({ label });
+      await button(page, "Add step").click();
+    }
+  }
+
+  async function expectRows(page: Page, rows: string[]) {
+    await expect(page.locator("ol.steps li")).toHaveText(rows);
+  }
+
+  test("move up from lower middle keeps focus on enabled up control", async ({ page }) => {
+    await setupDistinct(page, ["Add notebook", "Add pencil", "Reload shop", "Clear cart"]);
+    await expectRows(page, ["1. Add notebook", "2. Add pencil", "3. Reload shop", "4. Clear cart"]);
+    const moveUp3 = button(page, "Move step 3 up");
+    await moveUp3.focus();
+    await expect(moveUp3).toBeFocused();
+    await expect(moveUp3).toHaveAccessibleName("Move step 3 up");
+    await page.keyboard.press("Enter");
+    await expectRows(page, ["1. Add notebook", "2. Reload shop", "3. Add pencil", "4. Clear cart"]);
     const moveUp2 = button(page, "Move step 2 up");
-    await moveUp2.focus();
+    await expect(moveUp2).toBeEnabled();
     await expect(moveUp2).toBeFocused();
     await expect(moveUp2).toHaveAccessibleName("Move step 2 up");
+  });
+
+  test("move up from middle keeps focus with moved step", async ({ page }) => {
+    await setup(page, 4);
+    const moveUp3 = button(page, "Move step 3 up");
+    await moveUp3.focus();
+    await expect(moveUp3).toBeFocused();
+    await expect(moveUp3).toHaveAccessibleName("Move step 3 up");
     await page.keyboard.press("Enter");
-    const moveDown1 = button(page, "Move step 1 down");
-    await expect(moveDown1).toBeFocused();
-    await expect(moveDown1).toHaveAccessibleName("Move step 1 down");
+    const moveUp2 = button(page, "Move step 2 up");
+    await expect(moveUp2).toBeFocused();
+    await expect(moveUp2).toHaveAccessibleName("Move step 2 up");
   });
 
   test("move up at top boundary moves focus to enabled control", async ({ page }) => {
@@ -36,15 +63,18 @@ test.describe("steps keyboard focus", () => {
   });
 
   test("move down from middle keeps focus with moved step", async ({ page }) => {
-    await setup(page, 4);
+    await setupDistinct(page, ["Add notebook", "Add pencil", "Reload shop", "Clear cart"]);
+    await expectRows(page, ["1. Add notebook", "2. Add pencil", "3. Reload shop", "4. Clear cart"]);
     const moveDown2 = button(page, "Move step 2 down");
     await moveDown2.focus();
     await expect(moveDown2).toBeFocused();
     await expect(moveDown2).toHaveAccessibleName("Move step 2 down");
     await page.keyboard.press("Enter");
+    await expectRows(page, ["1. Add notebook", "2. Reload shop", "3. Add pencil", "4. Clear cart"]);
     const moveDown3 = button(page, "Move step 3 down");
     await expect(moveDown3).toBeFocused();
     await expect(moveDown3).toHaveAccessibleName("Move step 3 down");
+    await expect(moveDown3).toBeEnabled();
   });
 
   test("move down at bottom boundary moves focus to enabled control", async ({ page }) => {
