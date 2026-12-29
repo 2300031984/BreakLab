@@ -19,7 +19,7 @@ test.describe("steps keyboard focus", () => {
   }
 
   async function expectRows(page: Page, rows: string[]) {
-    await expect(page.locator("ol.steps li")).toHaveText(rows);
+    await expect(page.locator('ol[class*="steps"] li')).toHaveText(rows);
   }
 
   test("move up from lower middle keeps focus on enabled up control", async ({ page }) => {
