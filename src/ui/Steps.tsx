@@ -1,4 +1,11 @@
-import { useId, useState, useRef, useEffect, type RefObject } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useEffect,
+  type RefObject,
+} from "react";
 import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { controls, MAX_ACTIONS, validateActions, type Lab } from "../content";
 import type { Assertion } from "../grading/roles";
@@ -33,6 +40,14 @@ export function Steps({
   const [selection, setSelection] = useState(0),
     [warning, setWarning] = useState(""),
     [pendingFocus, setPendingFocus] = useState<FocusTarget | null>(null);
+  const pickerRef = useRef<HTMLSelectElement | null>(null);
+  const focusAfterClear = useRef(false);
+  useLayoutEffect(() => {
+    if (focusAfterClear.current) {
+      focusAfterClear.current = false;
+      pickerRef.current?.focus();
+    }
+  }, [test.actions.length]);
   const hintId = useId();
   const isSearch = lab.view.kind === "search";
   const describedBy =
@@ -47,7 +62,6 @@ export function Steps({
   const upRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const downRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const removeRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const pickerRef = useRef<HTMLSelectElement | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // After a render triggered by a move or remove, focus the intended target.
@@ -142,7 +156,13 @@ export function Steps({
           Use replay
         </button>
         {test.actions.length > 0 && (
-          <button type="button" onClick={() => replace([])}>
+          <button
+            type="button"
+            onClick={() => {
+              focusAfterClear.current = true;
+              replace([]);
+            }}
+          >
             Clear steps
           </button>
         )}
