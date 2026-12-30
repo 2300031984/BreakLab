@@ -127,11 +127,7 @@ export function Steps({
       const targetIndex = i < actions.length ? i : i - 1;
       if (targetIndex >= 0 && targetIndex < actions.length) {
         const button: "up" | "down" | "remove" =
-          targetIndex === 0
-            ? targetIndex < actions.length - 1
-              ? "down"
-              : "remove"
-            : "up";
+          targetIndex < actions.length - 1 ? "down" : "remove";
         focus = { index: targetIndex, button };
       } else {
         focus = { index: -1, button: "picker" };

@@ -110,9 +110,9 @@ test.describe("steps keyboard focus", () => {
     await expect(remove2).toBeFocused();
     await expect(remove2).toHaveAccessibleName("Remove step 2");
     await page.keyboard.press("Enter");
-    const moveUp2 = button(page, "Move step 2 up");
-    await expect(moveUp2).toBeFocused();
-    await expect(moveUp2).toHaveAccessibleName("Move step 2 up");
+    const remove2b = button(page, "Remove step 2");
+    await expect(remove2b).toBeFocused();
+    await expect(remove2b).toHaveAccessibleName("Remove step 2");
   });
 
   test("remove last step moves focus to previous step", async ({ page }) => {
@@ -122,9 +122,9 @@ test.describe("steps keyboard focus", () => {
     await expect(remove3).toBeFocused();
     await expect(remove3).toHaveAccessibleName("Remove step 3");
     await page.keyboard.press("Enter");
-    const moveUp2 = button(page, "Move step 2 up");
-    await expect(moveUp2).toBeFocused();
-    await expect(moveUp2).toHaveAccessibleName("Move step 2 up");
+    const remove2c = button(page, "Remove step 2");
+    await expect(remove2c).toBeFocused();
+    await expect(remove2c).toHaveAccessibleName("Remove step 2");
   });
 
   test("remove only step moves focus to picker or add control", async ({ page }) => {
