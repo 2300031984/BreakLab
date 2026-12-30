@@ -110,6 +110,7 @@ test.describe("steps keyboard focus", () => {
     await expect(remove2).toBeFocused();
     await expect(remove2).toHaveAccessibleName("Remove step 2");
     await page.keyboard.press("Enter");
+    await expect(page.locator('ol[class*="steps"] li')).toHaveCount(2);
     const remove2b = button(page, "Remove step 2");
     await expect(remove2b).toBeFocused();
     await expect(remove2b).toHaveAccessibleName("Remove step 2");
