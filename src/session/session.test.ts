@@ -8,6 +8,7 @@ import {
   load,
   save,
   editSource,
+  useSavedProgress,
   useSession,
   fitsSource,
   prefersPlainText,
@@ -186,6 +187,27 @@ test("a draft preview lasts until its source changes, whatever the developer cre
   act(() => s.result.current.update({ accepted: valid }));
   expect(load(cart).earned.developer).toBe(false);
   expect(load(cart).draftPreview).toBe(true);
+  act(() =>
+    s.result.current.update({
+      earned: { ...s.result.current.progress.earned, developer: true },
+    }),
+  );
+  act(() =>
+    s.result.current.update({
+      traces: { ...s.result.current.progress.traces, developer: actions },
+      draftPreview: undefined,
+    }),
+  );
+  expect(s.result.current.progress.draftPreview).toBeUndefined();
+  expect(load(cart)).toMatchObject({
+    source: "first",
+    accepted: valid,
+    earned: { developer: true },
+  });
+  expect(
+    JSON.parse(localStorage.getItem(localStorage.key(0)!)!),
+  ).not.toHaveProperty("draftPreview");
+  act(() => s.result.current.update({ draftPreview: true }));
   act(() => s.result.current.update({ source: "second" }));
   expect(s.result.current.progress.draftPreview).toBeUndefined();
   s.unmount();
@@ -208,6 +230,63 @@ test("debounces draft for 300 ms and flushes on page hide", () => {
   expect(load(cart).source).toBe("second");
   s.unmount();
 });
+test("another role visit keeps a run active until the other session saves a draft", async () => {
+  vi.useFakeTimers();
+  const first = renderHook(() => useSession(cart, "developer"));
+  let run!: Promise<boolean | undefined>;
+  let runSignal!: AbortSignal;
+  let finish!: (value: boolean) => void;
+  act(() => {
+    run = first.result.current.operate((_, signal) => {
+      runSignal = signal;
+      return new Promise<boolean>((resolve) => {
+        finish = resolve;
+      });
+    });
+  });
+  vi.advanceTimersByTime(1);
+  const second = renderHook(() => useSession(cart, "tester"));
+  const storageChanged = () =>
+    window.dispatchEvent(new StorageEvent("storage", { key: localStorage.key(0) }));
+
+  act(storageChanged);
+  expect(first.result.current).toMatchObject({ status: "saved", busy: true });
+  expect(runSignal.aborted).toBe(false);
+  expect(load(cart).lastRole).toBe("tester");
+
+  act(() => {
+    second.result.current.update({ source: "other tab draft" });
+    vi.advanceTimersByTime(300);
+    storageChanged();
+  });
+  expect(first.result.current).toMatchObject({ status: "conflict", busy: false });
+  expect(runSignal.aborted).toBe(true);
+  finish(true);
+  await expect(run).resolves.toBeUndefined();
+});
+
+test("a pending draft save preserves a newer visit and still saves the draft", () => {
+  vi.useFakeTimers();
+  const first = renderHook(() => useSession(cart, "developer"));
+  act(() => first.result.current.update({ source: "pending draft" }));
+  act(() => vi.advanceTimersByTime(1));
+  const second = renderHook(() => useSession(cart, "reviewer"));
+  const { visited } = load(cart);
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: localStorage.key(0) }),
+    );
+    vi.advanceTimersByTime(299);
+  });
+  expect(first.result.current.status).toBe("saved");
+  expect(load(cart)).toMatchObject({
+    lastRole: "reviewer",
+    visited,
+    source: "pending draft",
+  });
+  second.unmount();
+});
+
 test("another tab cannot overwrite a draft without resolution", () => {
   const s = renderHook(() => useSession(cart, "developer"));
   act(() => s.result.current.update({ source: "mine" }));
@@ -322,6 +401,33 @@ test("blocked storage warns and retains in-session edits", () => {
   expect(s.result.current.status).toBe("session-only");
   expect(load(cart).cause).toBe("restore");
   s.unmount();
+});
+test("saved progress re-renders only when its own keys change", () => {
+  let renders = 0;
+  const h = renderHook(() => {
+    renders++;
+    useSavedProgress([cart]);
+  });
+  const fire = (key: string | null) =>
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key })));
+  localStorage.setItem("theme", "dark");
+  fire("theme");
+  expect(renders).toBe(1);
+  save({ ...load(cart), visited: 1 });
+  fire(localStorage.key(1));
+  expect(renders).toBe(2);
+  localStorage.clear();
+  fire(null);
+  expect(renders).toBe(3);
+  h.unmount();
+});
+test("saved progress tolerates blocked storage", () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  const h = renderHook(() => useSavedProgress([cart]));
+  act(() => void window.dispatchEvent(new StorageEvent("storage")));
+  h.unmount();
 });
 test("navigation flushes pending source before loading the new role", () => {
   const s = renderHook(
